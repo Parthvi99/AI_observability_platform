@@ -1,0 +1,121 @@
+---
+# ServiceAccount for running remediation jobs
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: remediation-runner
+  namespace: ai-observability
+  labels:
+    app: ai-remediation
+    component: automation
+
+---
+# Role with permissions for remediation actions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: remediation-runner-role
+  namespace: ai-observability
+  labels:
+    app: ai-remediation
+    component: rbac
+rules:
+  # Pod management for restarts and exec
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec", "pods/log"]
+    verbs: ["get", "list", "watch", "create", "delete", "deletecollection"]
+  
+  # ConfigMaps and Secrets for playbook storage
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  
+  # Services for endpoint management
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "patch", "update"]
+  
+  # Deployments and StatefulSets for scaling and updates
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  
+  # Jobs for execution tracking
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  
+  # KServe InferenceServices for model updates
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["inferenceservices"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  
+  # Vertical Pod Autoscalers for resource adjustments
+  - apiGroups: ["autoscaling.k8s.io"]
+    resources: ["verticalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "patch", "update", "delete"]
+  
+  # Events for logging actions
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+
+---
+# RoleBinding to associate ServiceAccount with Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: remediation-runner-binding
+  namespace: ai-observability
+  labels:
+    app: ai-remediation
+    component: rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: remediation-runner-role
+subjects:
+  - kind: ServiceAccount
+    name: remediation-runner
+    namespace: ai-observability
+
+---
+# ClusterRole for cross-namespace monitoring (optional)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: remediation-monitoring
+  labels:
+    app: ai-remediation
+    component: monitoring
+rules:
+  # Read-only access to metrics and status across cluster
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["inferenceservices"]
+    verbs: ["get", "list", "watch"]
+
+---
+# ClusterRoleBinding for monitoring (optional)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: remediation-monitoring-binding
+  labels:
+    app: ai-remediation
+    component: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: remediation-monitoring
+subjects:
+  - kind: ServiceAccount
+    name: remediation-runner
+    namespace: ai-observability

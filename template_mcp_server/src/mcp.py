@@ -18,6 +18,17 @@ from template_mcp_server.src.tools.multiply_tool import (
 from template_mcp_server.src.tools.redhat_logo_tool import (
     get_redhat_logo,
 )
+from template_mcp_server.src.tools.observability_tools import (
+    get_metric_statistics_tool,
+    get_system_health_tool,
+    get_trace_tool,
+    query_anomalies_tool,
+    query_incidents_tool,
+    query_logs_tool,
+    query_metrics_tool,
+    resolve_incident_tool,
+    run_ai_analysis_tool,
+)
 from template_mcp_server.utils.pylogger import (
     force_reconfigure_all_loggers,
     get_python_logger,
@@ -59,8 +70,20 @@ class TemplateMCPServer:
         - multiply_numbers: Basic arithmetic operations
         - generate_code_review_prompt: Code review prompt generation
         - get_redhat_logo: Red Hat logo retrieval as base64
+        - Observability tools: AI-powered infrastructure monitoring
         """
-        # Register all the imported tools
+        # Register template tools
         self.mcp.tool()(multiply_numbers)
         self.mcp.tool()(generate_code_review_prompt)
         self.mcp.tool()(get_redhat_logo)
+        
+        # Register observability platform tools
+        self.mcp.tool()(query_logs_tool)
+        self.mcp.tool()(query_metrics_tool)
+        self.mcp.tool()(get_metric_statistics_tool)
+        self.mcp.tool()(query_anomalies_tool)
+        self.mcp.tool()(query_incidents_tool)
+        self.mcp.tool()(get_system_health_tool)
+        self.mcp.tool()(run_ai_analysis_tool)
+        self.mcp.tool()(get_trace_tool)
+        self.mcp.tool()(resolve_incident_tool)

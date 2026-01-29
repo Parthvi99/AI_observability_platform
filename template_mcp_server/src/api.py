@@ -19,6 +19,7 @@ from template_mcp_server.src.mcp import TemplateMCPServer
 from template_mcp_server.src.oauth.handler import OAuth2Handler
 from template_mcp_server.src.oauth.routes import register_oauth_routes
 from template_mcp_server.src.oauth.service import OAuthService
+from template_mcp_server.src.observability.routes import register_observability_routes
 from template_mcp_server.src.settings import settings
 from template_mcp_server.utils.pylogger import get_python_logger
 
@@ -58,6 +59,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as e:
         logger.critical(f"Failed to initialize storage service: {e}")
         raise
+
+    # Initialize observability storage
+    logger.info("Initializing observability platform...")
+    try:
+        from template_mcp_server.src.observability.storage import initialize_storage as init_obs_storage
+        await init_obs_storage(retention_hours=24)
+        logger.info("Observability platform initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize observability platform: {e}")
 
     # Run MCP lifespan
     async with mcp_app.lifespan(app):
@@ -368,6 +378,9 @@ def get_oauth_service_provider() -> OAuthService:
 
 
 register_oauth_routes(app, get_oauth_service_provider)
+
+# Register observability routes
+register_observability_routes(app)
 
 app.mount("/", mcp_app)
 
